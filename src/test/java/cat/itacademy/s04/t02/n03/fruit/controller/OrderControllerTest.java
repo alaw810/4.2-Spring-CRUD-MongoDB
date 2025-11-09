@@ -46,7 +46,7 @@ class OrderControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(order)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("&.clientName").value("Maria"))
+                .andExpect(jsonPath("$.clientName").value("Jane"))
                 .andExpect(jsonPath("$.items[0].fruitName").value("Banana"));
     }
 }
