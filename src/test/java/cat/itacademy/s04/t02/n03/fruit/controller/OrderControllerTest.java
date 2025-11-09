@@ -148,4 +148,30 @@ class OrderControllerTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$['items[0].quantityInKilos']").value("Quantity must be positive"));
     }
+
+    @Test
+    void getAllOrders_ShouldReturn200AndList() throws Exception {
+        OrderRequestDTO order1 = order(
+                "Alice",
+                LocalDate.now().plusDays(3),
+                List.of(item("Mango", 2))
+        );
+
+        OrderRequestDTO order2 = order(
+                "Bob",
+                LocalDate.now().plusDays(5),
+                List.of(item("Peach", 4))
+        );
+
+        orderRepository.saveAll(List.of(order1, order2));
+
+        mockMvc.perform(get("/orders")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].clientName").exists())
+                .andExpect(jsonPath("$[1].items[0].fruitName").exists());
+    }
+
 }
