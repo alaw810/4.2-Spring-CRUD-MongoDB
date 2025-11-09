@@ -43,10 +43,20 @@ class OrderControllerTest {
         Order order = new Order("Jane", LocalDate.now().plusDays(2), List.of(item));
 
         mockMvc.perform(post("/orders")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(order)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(order)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.clientName").value("Jane"))
                 .andExpect(jsonPath("$.items[0].fruitName").value("Banana"));
+    }
+
+    @Test
+    void createOrder_WhenInvalidDate_ShouldReturnBadRequest() throws Exception {
+        OrderItem item = new OrderItem("Apple",4);
+        Order order = new Order("Ada", LocalDate.now(), List.of(item));
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(order)))
+                .andExpect(status().isBadRequest());
     }
 }
