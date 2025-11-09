@@ -1,6 +1,7 @@
 package cat.itacademy.s04.t02.n03.fruit.dto;
 
 import cat.itacademy.s04.t02.n03.fruit.validation.ValidDeliveryDate;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 
@@ -16,6 +17,7 @@ public class OrderRequestDTO {
     private LocalDate deliveryDate;
 
     @NotEmpty(message = "At least one fruit item is required")
+    @Valid
     private List<OrderItemRequestDTO> items;
 
     public String getClientName() {
