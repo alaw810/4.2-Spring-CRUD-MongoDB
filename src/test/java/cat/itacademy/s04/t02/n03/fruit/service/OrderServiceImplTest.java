@@ -45,4 +45,20 @@ public class OrderServiceImplTest {
         assertThat(savedOrder.getItems()).hasSize(1);
         verify(orderRepository, times(1)).save(order);
     }
+
+    @Test
+    void getAllOrders_ShouldReturnList() {
+        OrderItem item = new OrderItem("Mango", 2);
+        Order order1 = new Order("Alice", LocalDate.now().plusDays(3), List.of(item));
+        Order order2 = new Order("Bob", LocalDate.now().plusDays(5), List.of(item));
+        when(orderRepository.findAll()).thenReturn(List.of(order1, order2));
+
+        List<Order> orders = orderService.getAllOrders();
+
+        assertThat(orders).isNotNull();
+        assertThat(orders).hasSize(2);
+        assertThat(orders.get(0).getClientName()).isEqualTo("Alice");
+        verify(orderRepository, times(1)).findAll();
+    }
+
 }
