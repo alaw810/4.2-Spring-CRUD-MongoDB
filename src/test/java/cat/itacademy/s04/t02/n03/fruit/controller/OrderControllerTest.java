@@ -1,7 +1,7 @@
 package cat.itacademy.s04.t02.n03.fruit.controller;
 
-import cat.itacademy.s04.t02.n03.fruit.model.Order;
-import cat.itacademy.s04.t02.n03.fruit.model.OrderItem;
+import cat.itacademy.s04.t02.n03.fruit.dto.OrderItemRequestDTO;
+import cat.itacademy.s04.t02.n03.fruit.dto.OrderRequestDTO;
 import cat.itacademy.s04.t02.n03.fruit.repository.OrderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,38 +36,66 @@ class OrderControllerTest {
         orderRepository.deleteAll();
     }
 
+    // ---------- Helpers ----------
+    private OrderItemRequestDTO item(String fruitName, int quantity) {
+        OrderItemRequestDTO dto = new OrderItemRequestDTO();
+        dto.setFruitName(fruitName);
+        dto.setQuantityInKilos(quantity);
+        return dto;
+    }
+
+    private OrderRequestDTO order(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
+        OrderRequestDTO dto = new OrderRequestDTO();
+        dto.setClientName(clientName);
+        dto.setDeliveryDate(deliveryDate);
+        dto.setItems(items);
+        return dto;
+    }
+
+    // ---------- Tests ----------
+
     @Test
-    void createOrder_WhenDataIsValid_shouldReturnCreatedStatus() throws Exception {
-        OrderItem item = new OrderItem("Banana", 5);
-        Order order = new Order("Jane", LocalDate.now().plusDays(2), List.of(item));
+    void createOrder_WhenDataIsValid_ShouldReturnCreatedStatus() throws Exception {
+        OrderRequestDTO request = order(
+                "Jane",
+                LocalDate.now().plusDays(2),
+                List.of(item("Banana", 5))
+        );
 
         mockMvc.perform(post("/orders")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(order)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.clientName").value("Jane"))
                 .andExpect(jsonPath("$.items[0].fruitName").value("Banana"));
     }
 
     @Test
     void createOrder_WhenInvalidDate_ShouldReturnBadRequest() throws Exception {
-        OrderItem item = new OrderItem("Apple",4);
-        Order order = new Order("Ada", LocalDate.now(), List.of(item));
+        OrderRequestDTO request = order(
+                "Ada",
+                LocalDate.now(), // hoy -> inválido (debe ser >= mañana)
+                List.of(item("Apple", 4))
+        );
+
         mockMvc.perform(post("/orders")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(order)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void createOrder_WhenMissingClientName_ShouldReturnBadRequest() throws Exception {
-        OrderItem item = new OrderItem("Orange", 3);
-
-        Order badOrder = new Order("", LocalDate.now().plusDays(2), List.of(item));
+        OrderRequestDTO request = order(
+                "",
+                LocalDate.now().plusDays(2),
+                List.of(item("Orange", 3))
+        );
 
         mockMvc.perform(post("/orders")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(badOrder)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.clientName").value("Client name is required"));
@@ -75,14 +103,49 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenEmptyItems_ShouldReturnBadRequest() throws Exception {
-        Order badOrder = new Order("Laura", LocalDate.now().plusDays(2), List.of());
+        OrderRequestDTO request = order(
+                "Laura",
+                LocalDate.now().plusDays(2),
+                List.of()
+        );
 
         mockMvc.perform(post("/orders")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(badOrder)))
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.items").value("At least one fruit item is required"));
     }
 
+    @Test
+    void createOrder_WhenItemHasEmptyFruitName_ShouldReturnBadRequest() throws Exception {
+        OrderRequestDTO request = order(
+                "Carlos",
+                LocalDate.now().plusDays(3),
+                List.of(item("", 5))
+        );
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$['items[0].fruitName']").value("Fruit name is required"));
+    }
+
+    @Test
+    void createOrder_WhenItemHasInvalidQuantity_ShouldReturnBadRequest() throws Exception {
+        OrderRequestDTO request = order(
+                "Sonia",
+                LocalDate.now().plusDays(3),
+                List.of(item("Pear", 0))
+        );
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$['items[0].quantityInKilos']").value("Quantity must be positive"));
+    }
 }
