@@ -73,4 +73,16 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.clientName").value("Client name is required"));
     }
 
+    @Test
+    void createOrder_WhenEmptyItems_ShouldReturnBadRequest() throws Exception {
+        Order badOrder = new Order("Laura", LocalDate.now().plusDays(2), List.of());
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(badOrder)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.items").value("At least one fruit item is required"));
+    }
+
 }
