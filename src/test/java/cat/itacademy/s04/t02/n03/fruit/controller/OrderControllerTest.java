@@ -16,8 +16,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -59,4 +58,19 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(order)))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void createOrder_WhenMissingClientName_ShouldReturnBadRequest() throws Exception {
+        OrderItem item = new OrderItem("Orange", 3);
+
+        Order badOrder = new Order("", LocalDate.now().plusDays(2), List.of(item));
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(badOrder)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.clientName").value("Client name is required"));
+    }
+
 }
