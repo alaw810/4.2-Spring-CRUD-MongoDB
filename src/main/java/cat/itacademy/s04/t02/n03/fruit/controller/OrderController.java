@@ -1,13 +1,19 @@
 package cat.itacademy.s04.t02.n03.fruit.controller;
 
+import cat.itacademy.s04.t02.n03.fruit.dto.OrderRequestDTO;
 import cat.itacademy.s04.t02.n03.fruit.model.Order;
+import cat.itacademy.s04.t02.n03.fruit.model.OrderItem;
 import cat.itacademy.s04.t02.n03.fruit.service.OrderService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/orders")
@@ -20,7 +26,17 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<Order> create(@RequestBody Order order) {
+    public ResponseEntity<Order> create(@Valid @RequestBody OrderRequestDTO request) {
+        List<OrderItem> items = request.getItems().stream()
+                .map(i -> new OrderItem(i.getFruitName(), i.getQuantityInKilos()))
+                .collect(Collectors.toList());
+
+        Order order = new Order(
+                request.getClientName(),
+                request.getDeliveryDate(),
+                items
+        );
+
         Order saved = orderService.createOrder(order);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
