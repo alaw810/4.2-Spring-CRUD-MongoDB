@@ -2,6 +2,8 @@ package cat.itacademy.s04.t02.n03.fruit.controller;
 
 import cat.itacademy.s04.t02.n03.fruit.dto.OrderItemRequestDTO;
 import cat.itacademy.s04.t02.n03.fruit.dto.OrderRequestDTO;
+import cat.itacademy.s04.t02.n03.fruit.model.Order;
+import cat.itacademy.s04.t02.n03.fruit.model.OrderItem;
 import cat.itacademy.s04.t02.n03.fruit.repository.OrderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.List;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -75,7 +77,7 @@ class OrderControllerTest {
     void createOrder_WhenInvalidDate_ShouldReturnBadRequest() throws Exception {
         OrderRequestDTO request = order(
                 "Ada",
-                LocalDate.now(), // hoy -> inválido (debe ser >= mañana)
+                LocalDate.now(),
                 List.of(item("Apple", 4))
         );
 
@@ -151,18 +153,10 @@ class OrderControllerTest {
 
     @Test
     void getAllOrders_ShouldReturn200AndList() throws Exception {
-        OrderRequestDTO order1 = order(
-                "Alice",
-                LocalDate.now().plusDays(3),
-                List.of(item("Mango", 2))
-        );
+        Order order1 = new Order("Alice", LocalDate.now().plusDays(3), List.of(new OrderItem("Mango", 2)));
+        Order order2 = new Order("Bob", LocalDate.now().plusDays(5), List.of(new OrderItem("Peach", 4)));
 
-        OrderRequestDTO order2 = order(
-                "Bob",
-                LocalDate.now().plusDays(5),
-                List.of(item("Peach", 4))
-        );
-
+        orderRepository.deleteAll();
         orderRepository.saveAll(List.of(order1, order2));
 
         mockMvc.perform(get("/orders")
@@ -170,8 +164,8 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].clientName").exists())
-                .andExpect(jsonPath("$[1].items[0].fruitName").exists());
+                .andExpect(jsonPath("$[0].clientName").value("Alice"))
+                .andExpect(jsonPath("$[1].items[0].fruitName").value("Peach"));
     }
 
 }
