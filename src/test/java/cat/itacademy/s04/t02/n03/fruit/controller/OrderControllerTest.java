@@ -156,7 +156,6 @@ class OrderControllerTest {
         Order order1 = new Order("Alice", LocalDate.now().plusDays(3), List.of(new OrderItem("Mango", 2)));
         Order order2 = new Order("Bob", LocalDate.now().plusDays(5), List.of(new OrderItem("Peach", 4)));
 
-        orderRepository.deleteAll();
         orderRepository.saveAll(List.of(order1, order2));
 
         mockMvc.perform(get("/orders")
@@ -167,5 +166,15 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$[0].clientName").value("Alice"))
                 .andExpect(jsonPath("$[1].items[0].fruitName").value("Peach"));
     }
+
+    @Test
+    void getAllOrders_WhenNoOrders_ShouldReturnEmptyList() throws Exception {
+        mockMvc.perform(get("/orders")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
 
 }
