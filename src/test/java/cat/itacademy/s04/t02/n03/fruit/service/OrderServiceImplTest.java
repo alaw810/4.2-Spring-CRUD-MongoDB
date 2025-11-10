@@ -97,4 +97,17 @@ public class OrderServiceImplTest {
         verify(orderRepository, times(1)).findById("abc123");
         verify(orderRepository, times(1)).save(any(Order.class));
     }
+
+    @Test
+    void deleteOrder_WhenExists_ShouldDeleteSuccessfully() {
+        Order order = new Order("Maria", LocalDate.now().plusDays(3), List.of(new OrderItem("Peach", 2)));
+        order.setId("abc123");
+
+        when(orderRepository.findById("abc123")).thenReturn(Optional.of(order));
+
+        orderService.deleteOrder("abc123");
+
+        verify(orderRepository, times(1)).findById("abc123");
+        verify(orderRepository, times(1)).delete(order);
+    }
 }
