@@ -75,4 +75,26 @@ public class OrderServiceImplTest {
         verify(orderRepository, times(1)).findById("ORDER1");
     }
 
+    @Test
+    void updateOrder_WhenExists_ShouldReturnUpdatedOrder() {
+        OrderItem oldItem = new OrderItem("Apple", 3);
+        Order existingOrder = new Order("Laura", LocalDate.now().plusDays(3), List.of(oldItem));
+        existingOrder.setId("abc123");
+
+        OrderItem newItem = new OrderItem("Banana", 5);
+        Order updatedOrder = new Order("Laura", LocalDate.now().plusDays(5), List.of(newItem));
+        updatedOrder.setId("abc123");
+
+        when(orderRepository.findById("abc123")).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.save(any(Order.class))).thenReturn(updatedOrder);
+
+        Order result = orderService.updateOrder("abc123", updatedOrder);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getItems().get(0).getFruitName()).isEqualTo("Banana");
+        assertThat(result.getDeliveryDate()).isAfter(LocalDate.now().plusDays(3));
+
+        verify(orderRepository, times(1)).findById("abc123");
+        verify(orderRepository, times(1)).save(any(Order.class));
+    }
 }
