@@ -38,23 +38,6 @@ class OrderControllerTest {
         orderRepository.deleteAll();
     }
 
-    // ---------- Helpers ----------
-    private OrderItemRequestDTO item(String fruitName, int quantity) {
-        OrderItemRequestDTO dto = new OrderItemRequestDTO();
-        dto.setFruitName(fruitName);
-        dto.setQuantityInKilos(quantity);
-        return dto;
-    }
-
-    private OrderRequestDTO order(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
-        OrderRequestDTO dto = new OrderRequestDTO();
-        dto.setClientName(clientName);
-        dto.setDeliveryDate(deliveryDate);
-        dto.setItems(items);
-        return dto;
-    }
-
-    // ---------- Tests ----------
 
     @Test
     void createOrder_WhenDataIsValid_ShouldReturnCreatedStatus() throws Exception {
@@ -185,5 +168,44 @@ class OrderControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
+    }
+
+    @Test
+    void updateOrder_ShouldReturn200() throws Exception {
+        Order existingOrder = new Order("Laura", LocalDate.now().plusDays(3),
+                List.of(new OrderItem("Apple", 3)));
+        existingOrder = orderRepository.save(existingOrder);
+
+        OrderItemRequestDTO newItem = item("Banana", 5);
+        OrderRequestDTO updatedOrder = order(
+                "Laura",
+                LocalDate.now().plusDays(5),
+                List.of(newItem)
+        );
+
+        mockMvc.perform(put("/orders/{id}", existingOrder.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updatedOrder)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.clientName").value("Laura"))
+                .andExpect(jsonPath("$.items[0].fruitName").value("Banana"))
+                .andExpect(jsonPath("$.items[0].quantityInKilos").value(5));
+    }
+
+    // ---------- Helpers ----------
+    private OrderItemRequestDTO item(String fruitName, int quantity) {
+        OrderItemRequestDTO dto = new OrderItemRequestDTO();
+        dto.setFruitName(fruitName);
+        dto.setQuantityInKilos(quantity);
+        return dto;
+    }
+
+    private OrderRequestDTO order(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
+        OrderRequestDTO dto = new OrderRequestDTO();
+        dto.setClientName(clientName);
+        dto.setDeliveryDate(deliveryDate);
+        dto.setItems(items);
+        return dto;
     }
 }
