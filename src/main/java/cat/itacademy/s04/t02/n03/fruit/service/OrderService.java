@@ -8,4 +8,5 @@ public interface OrderService {
     Order createOrder(Order order);
     List<Order> getAllOrders();
     Order getOrderById(String id);
+    Order updateOrder(String id, Order updatedOrder);
 }

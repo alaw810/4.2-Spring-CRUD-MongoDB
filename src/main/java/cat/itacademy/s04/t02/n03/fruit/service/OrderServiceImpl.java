@@ -33,4 +33,16 @@ public class OrderServiceImpl implements OrderService{
         return orderRepository.findById(id)
                 .orElseThrow(() -> new OrderNotFoundException(id));
     }
+
+    @Override
+    public Order updateOrder(String id, Order updatedOrder) {
+        Order existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new OrderNotFoundException(id));
+
+        existingOrder.setClientName(updatedOrder.getClientName());
+        existingOrder.setDeliveryDate(updatedOrder.getDeliveryDate());
+        existingOrder.setItems(updatedOrder.getItems());
+
+        return orderRepository.save(existingOrder);
+    }
 }
