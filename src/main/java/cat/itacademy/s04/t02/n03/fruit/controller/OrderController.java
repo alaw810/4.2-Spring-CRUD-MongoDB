@@ -64,4 +64,10 @@ public class OrderController {
         Order savedOrder = orderService.updateOrder(id, updatedOrder);
         return ResponseEntity.ok(savedOrder);
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id) {
+        orderService.deleteOrder(id);
+        return ResponseEntity.noContent().build();
+    }
 }

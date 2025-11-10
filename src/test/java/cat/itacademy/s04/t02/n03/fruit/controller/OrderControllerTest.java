@@ -219,7 +219,7 @@ class OrderControllerTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.error").value("Order with id: " + nonExistentId + "not found"));
+                .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
     }
 
     // ---------- Helpers ----------
