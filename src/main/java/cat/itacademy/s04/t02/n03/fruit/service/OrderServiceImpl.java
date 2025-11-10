@@ -2,11 +2,9 @@ package cat.itacademy.s04.t02.n03.fruit.service;
 
 import cat.itacademy.s04.t02.n03.fruit.exception.OrderNotFoundException;
 import cat.itacademy.s04.t02.n03.fruit.model.Order;
-import cat.itacademy.s04.t02.n03.fruit.model.OrderItem;
 import cat.itacademy.s04.t02.n03.fruit.repository.OrderRepository;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -30,14 +28,12 @@ public class OrderServiceImpl implements OrderService{
 
     @Override
     public Order getOrderById(String id) {
-        return orderRepository.findById(id)
-                .orElseThrow(() -> new OrderNotFoundException(id));
+        return findOrderOrThrow(id);
     }
 
     @Override
     public Order updateOrder(String id, Order updatedOrder) {
-        Order existingOrder = orderRepository.findById(id)
-                .orElseThrow(() -> new OrderNotFoundException(id));
+        Order existingOrder = findOrderOrThrow(id);
 
         existingOrder.setClientName(updatedOrder.getClientName());
         existingOrder.setDeliveryDate(updatedOrder.getDeliveryDate());
@@ -48,9 +44,12 @@ public class OrderServiceImpl implements OrderService{
 
     @Override
     public void deleteOrder(String id) {
-        Order existingOrder = orderRepository.findById(id)
-                .orElseThrow(() -> new OrderNotFoundException(id));
-
-        orderRepository.delete(existingOrder);
+        orderRepository.delete(findOrderOrThrow(id));
     }
+
+    private Order findOrderOrThrow(String id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new OrderNotFoundException(id));
+    }
+
 }
