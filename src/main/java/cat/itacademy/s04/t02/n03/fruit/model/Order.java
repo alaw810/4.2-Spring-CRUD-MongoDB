@@ -28,6 +28,10 @@ public class Order {
         return id;
     }
 
+    public void setId(String id) {
+        this.id = id;
+    }
+
     public String getClientName() {
         return clientName;
     }

@@ -26,4 +26,10 @@ public class OrderServiceImpl implements OrderService{
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
     }
+
+    @Override
+    public Order getOrderById(String id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Order with id " + id + " not found"));
+    }
 }
