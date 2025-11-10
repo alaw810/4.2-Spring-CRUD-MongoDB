@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDate;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -222,6 +223,19 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
     }
 
+    @Test
+    void deleteOrder_WhenExists_ShouldReturn204NoContent() throws Exception {
+        Order order = new Order("Laura", LocalDate.now().plusDays(2),
+                List.of(new OrderItem("Peach", 3)));
+        order = orderRepository.save(order);
+
+        mockMvc.perform(delete("/orders/{id}", order.getId())
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        assertThat(orderRepository.findById(order.getId())).isEmpty();
+    }
     // ---------- Helpers ----------
     private OrderItemRequestDTO buildItem(String fruitName, int quantity) {
         OrderItemRequestDTO dto = new OrderItemRequestDTO();
