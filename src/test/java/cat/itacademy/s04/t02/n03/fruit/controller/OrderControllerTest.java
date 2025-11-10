@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -39,9 +40,8 @@ class OrderControllerTest {
         orderRepository.deleteAll();
     }
 
-
     @Test
-    void createOrder_WhenDataIsValid_ShouldReturnCreatedStatus() throws Exception {
+    void createOrder_WhenDataIsValid_ShouldReturn201Created() throws Exception {
         OrderRequestDTO request = buildOrder(
                 "Jane",
                 LocalDate.now().plusDays(2),
@@ -58,7 +58,7 @@ class OrderControllerTest {
     }
 
     @Test
-    void createOrder_WhenInvalidDate_ShouldReturnBadRequest() throws Exception {
+    void createOrder_WhenDeliveryDateIsInvalid_ShouldReturn400BadRequest() throws Exception {
         OrderRequestDTO request = buildOrder(
                 "Ada",
                 LocalDate.now(),
@@ -72,7 +72,7 @@ class OrderControllerTest {
     }
 
     @Test
-    void createOrder_WhenMissingClientName_ShouldReturnBadRequest() throws Exception {
+    void createOrder_WhenClientNameIsMissing_ShouldReturn400BadRequest() throws Exception {
         OrderRequestDTO request = buildOrder(
                 "",
                 LocalDate.now().plusDays(2),
@@ -84,11 +84,12 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.clientName").value("Client name is required"));
+                .andExpect(jsonPath("$.error").value("Validation failed"))
+                .andExpect(jsonPath("$.details.clientName").value("Client name is required"));
     }
 
     @Test
-    void createOrder_WhenEmptyItems_ShouldReturnBadRequest() throws Exception {
+    void createOrder_WhenItemsListIsEmpty_ShouldReturn400BadRequest() throws Exception {
         OrderRequestDTO request = buildOrder(
                 "Laura",
                 LocalDate.now().plusDays(2),
@@ -100,11 +101,11 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.items").value("At least one fruit item is required"));
+                .andExpect(jsonPath("$.details.items").value("At least one fruit item is required"));
     }
 
     @Test
-    void createOrder_WhenItemHasEmptyFruitName_ShouldReturnBadRequest() throws Exception {
+    void createOrder_WhenItemFruitNameIsEmpty_ShouldReturn400BadRequest() throws Exception {
         OrderRequestDTO request = buildOrder(
                 "Carlos",
                 LocalDate.now().plusDays(3),
@@ -116,11 +117,11 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$['items[0].fruitName']").value("Fruit name is required"));
+                .andExpect(jsonPath("$.details['items[0].fruitName']").value("Fruit name is required"));
     }
 
     @Test
-    void createOrder_WhenItemHasInvalidQuantity_ShouldReturnBadRequest() throws Exception {
+    void createOrder_WhenItemQuantityIsInvalid_ShouldReturn400BadRequest() throws Exception {
         OrderRequestDTO request = buildOrder(
                 "Sonia",
                 LocalDate.now().plusDays(3),
@@ -132,14 +133,13 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$['items[0].quantityInKilos']").value("Quantity must be positive"));
+                .andExpect(jsonPath("$.details['items[0].quantityInKilos']").value("Quantity must be positive"));
     }
 
     @Test
-    void getAllOrders_ShouldReturn200AndList() throws Exception {
+    void getAllOrders_WhenOrdersExist_ShouldReturn200AndList() throws Exception {
         Order order1 = new Order("Alice", LocalDate.now().plusDays(3), List.of(new OrderItem("Mango", 2)));
         Order order2 = new Order("Bob", LocalDate.now().plusDays(5), List.of(new OrderItem("Peach", 4)));
-
         orderRepository.saveAll(List.of(order1, order2));
 
         mockMvc.perform(get("/orders")
@@ -152,7 +152,7 @@ class OrderControllerTest {
     }
 
     @Test
-    void getAllOrders_WhenNoOrders_ShouldReturnEmptyList() throws Exception {
+    void getAllOrders_WhenNoOrdersExist_ShouldReturn200AndEmptyList() throws Exception {
         mockMvc.perform(get("/orders")
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -161,18 +161,18 @@ class OrderControllerTest {
     }
 
     @Test
-    void getOrderById_WhenNotFound_ShouldReturn404() throws Exception {
+    void getOrderById_WhenOrderDoesNotExist_ShouldReturn404NotFound() throws Exception {
         String nonExistentId = "507f1f77bcf86cd799439011";
 
         mockMvc.perform(get("/orders/{id}", nonExistentId)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
+                .andExpect(jsonPath("$.error").value("Order not found with id: " + nonExistentId));
     }
 
     @Test
-    void updateOrder_ShouldReturn200() throws Exception {
+    void updateOrder_WhenOrderExists_ShouldReturn200AndUpdatedOrder() throws Exception {
         Order existingOrder = new Order("Laura", LocalDate.now().plusDays(3),
                 List.of(new OrderItem("Apple", 3)));
         existingOrder = orderRepository.save(existingOrder);
@@ -195,7 +195,7 @@ class OrderControllerTest {
     }
 
     @Test
-    void updateOrder_WhenNotFound_ShouldReturn404() throws Exception {
+    void updateOrder_WhenOrderDoesNotExist_ShouldReturn404NotFound() throws Exception {
         String nonExistentId = "507f1f77bcf86cd799439022";
         OrderItemRequestDTO newItem = buildItem("Watermelon", 2);
         OrderRequestDTO updateRequest = buildOrder(
@@ -209,22 +209,22 @@ class OrderControllerTest {
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
+                .andExpect(jsonPath("$.error").value("Order not found with id: " + nonExistentId));
     }
 
     @Test
-    void deleteOrder_WhenNotFound_ShouldReturn404() throws Exception {
+    void deleteOrder_WhenOrderDoesNotExist_ShouldReturn404NotFound() throws Exception {
         String nonExistentId = "507f1f77bcf86cd799439033";
 
         mockMvc.perform(delete("/orders/{id}", nonExistentId)
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
+                .andExpect(jsonPath("$.error").value("Order not found with id: " + nonExistentId));
     }
 
     @Test
-    void deleteOrder_WhenExists_ShouldReturn204NoContent() throws Exception {
+    void deleteOrder_WhenOrderExists_ShouldReturn204NoContent() throws Exception {
         Order order = new Order("Laura", LocalDate.now().plusDays(2),
                 List.of(new OrderItem("Peach", 3)));
         order = orderRepository.save(order);
@@ -236,12 +236,50 @@ class OrderControllerTest {
 
         assertThat(orderRepository.findById(order.getId())).isEmpty();
     }
-    // ---------- Helpers ----------
+
+    @Test
+    void errorResponse_WhenOrderNotFound_ShouldContainStandardMetadata() throws Exception {
+        String nonExistentId = "507f1f77bcf86cd799439099";
+
+        ResultActions result = mockMvc.perform(get("/orders/{id}", nonExistentId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error").value("Order not found with id: " + nonExistentId));
+
+        expectErrorMetadata(result, 404, "/orders/" + nonExistentId);
+    }
+
+    @Test
+    void errorResponse_WhenValidationFails_ShouldContainStandardMetadata() throws Exception {
+        OrderRequestDTO invalidRequest = buildOrder(
+                "",
+                LocalDate.now(),
+                List.of(buildItem("", -5))
+        );
+
+        ResultActions result = mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidRequest)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error").value("Validation failed"))
+                .andExpect(jsonPath("$.details.clientName").value("Client name is required"));
+
+        expectErrorMetadata(result, 400, "/orders");
+    }
+
     private OrderItemRequestDTO buildItem(String fruitName, int quantity) {
         return new OrderItemRequestDTO(fruitName, quantity);
     }
 
     private OrderRequestDTO buildOrder(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
         return new OrderRequestDTO(clientName, deliveryDate, items);
+    }
+
+    private void expectErrorMetadata(ResultActions result, int expectedStatus, String expectedPath) throws Exception {
+        result.andExpect(jsonPath("$.status").value(expectedStatus))
+                .andExpect(jsonPath("$.path").value(expectedPath))
+                .andExpect(jsonPath("$.timestamp").exists());
     }
 }
