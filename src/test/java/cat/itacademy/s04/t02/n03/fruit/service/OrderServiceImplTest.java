@@ -65,49 +65,47 @@ public class OrderServiceImplTest {
 
     @Test
     void getOrderById_WhenExists_ShouldReturnOrder() {
-        order.setId("ORDER1");
-        when(orderRepository.findById("ORDER1")).thenReturn(Optional.of(order));
+        OrderItem item = new OrderItem("Watermelon", 6);
+        Order order = Order.withId("ABC123", "John Doe", LocalDate.now().plusDays(3), List.of(item));
+        when(orderRepository.findById("ABC123")).thenReturn(Optional.of(order));
 
-        Order foundOrder = orderService.getOrderById("ORDER1");
+        Order foundOrder = orderService.getOrderById("ABC123");
 
         assertThat(foundOrder).isNotNull();
         assertThat(foundOrder.getClientName()).isEqualTo("John Doe");
-        verify(orderRepository, times(1)).findById("ORDER1");
+        verify(orderRepository, times(1)).findById("ABC123");
     }
 
     @Test
     void updateOrder_WhenExists_ShouldReturnUpdatedOrder() {
         OrderItem oldItem = new OrderItem("Apple", 3);
-        Order existingOrder = new Order("Laura", LocalDate.now().plusDays(3), List.of(oldItem));
-        existingOrder.setId("abc123");
+        Order existingOrder = Order.withId("ABC123", "Laura", LocalDate.now().plusDays(3), List.of(oldItem));
 
         OrderItem newItem = new OrderItem("Banana", 5);
-        Order updatedOrder = new Order("Laura", LocalDate.now().plusDays(5), List.of(newItem));
-        updatedOrder.setId("abc123");
+        Order updatedOrder = Order.withId("ABC123", "Laura", LocalDate.now().plusDays(5), List.of(newItem));
 
-        when(orderRepository.findById("abc123")).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.findById("ABC123")).thenReturn(Optional.of(existingOrder));
         when(orderRepository.save(any(Order.class))).thenReturn(updatedOrder);
 
-        Order result = orderService.updateOrder("abc123", updatedOrder);
+        Order result = orderService.updateOrder("ABC123", updatedOrder);
 
         assertThat(result).isNotNull();
         assertThat(result.getItems().get(0).getFruitName()).isEqualTo("Banana");
         assertThat(result.getDeliveryDate()).isAfter(LocalDate.now().plusDays(3));
 
-        verify(orderRepository, times(1)).findById("abc123");
+        verify(orderRepository, times(1)).findById("ABC123");
         verify(orderRepository, times(1)).save(any(Order.class));
     }
 
     @Test
     void deleteOrder_WhenExists_ShouldDeleteSuccessfully() {
-        Order order = new Order("Maria", LocalDate.now().plusDays(3), List.of(new OrderItem("Peach", 2)));
-        order.setId("abc123");
+        Order order = Order.withId("ABC123", "Maria", LocalDate.now().plusDays(3), List.of(new OrderItem("Peach", 2)));
 
-        when(orderRepository.findById("abc123")).thenReturn(Optional.of(order));
+        when(orderRepository.findById("ABC123")).thenReturn(Optional.of(order));
 
-        orderService.deleteOrder("abc123");
+        orderService.deleteOrder("ABC123");
 
-        verify(orderRepository, times(1)).findById("abc123");
+        verify(orderRepository, times(1)).findById("ABC123");
         verify(orderRepository, times(1)).delete(order);
     }
 }
