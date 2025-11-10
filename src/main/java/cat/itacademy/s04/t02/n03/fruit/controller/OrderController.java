@@ -10,7 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/orders")
@@ -24,18 +23,7 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<Order> create(@Valid @RequestBody OrderRequestDTO request) {
-        List<OrderItem> items = request.getItems().stream()
-                .map(i -> new OrderItem(i.getFruitName(), i.getQuantityInKilos()))
-                .collect(Collectors.toList());
-
-        Order order = new Order(
-                request.getClientName(),
-                request.getDeliveryDate(),
-                items
-        );
-
-        Order saved = orderService.createOrder(order);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        return ResponseEntity.status(HttpStatus.CREATED).body(orderService.createOrder(toModel(request)));
     }
 
     @GetMapping
@@ -51,18 +39,7 @@ public class OrderController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Order> update(@PathVariable String id, @Valid @RequestBody OrderRequestDTO request) {
-        List<OrderItem> items = request.getItems().stream()
-                .map(i -> new OrderItem(i.getFruitName(), i.getQuantityInKilos()))
-                .toList();
-
-        Order updatedOrder = new Order(
-                request.getClientName(),
-                request.getDeliveryDate(),
-                items
-        );
-
-        Order savedOrder = orderService.updateOrder(id, updatedOrder);
-        return ResponseEntity.ok(savedOrder);
+        return ResponseEntity.ok(orderService.updateOrder(id, toModel(request)));
     }
 
     @DeleteMapping("/{id}")
@@ -70,4 +47,12 @@ public class OrderController {
         orderService.deleteOrder(id);
         return ResponseEntity.noContent().build();
     }
+
+    private Order toModel(OrderRequestDTO dto) {
+        List<OrderItem> items = dto.items().stream()
+                .map(i -> new OrderItem(i.fruitName(), i.quantityInKilos()))
+                .toList();
+        return new Order(dto.clientName(), dto.deliveryDate(), items);
+    }
+
 }
