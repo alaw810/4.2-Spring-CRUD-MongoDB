@@ -211,6 +211,17 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
     }
 
+    @Test
+    void deleteOrder_WhenNotFound_ShouldReturn404() throws Exception {
+        String nonExistentId = "507f1f77bcf86cd799439033";
+
+        mockMvc.perform(delete("/orders/{id}", nonExistentId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error").value("Order with id: " + nonExistentId + "not found"));
+    }
+
     // ---------- Helpers ----------
     private OrderItemRequestDTO buildItem(String fruitName, int quantity) {
         OrderItemRequestDTO dto = new OrderItemRequestDTO();
