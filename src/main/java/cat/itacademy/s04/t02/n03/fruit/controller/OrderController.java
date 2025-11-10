@@ -49,4 +49,19 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Order> update(@PathVariable String id, @Valid @RequestBody OrderRequestDTO request) {
+        List<OrderItem> items = request.getItems().stream()
+                .map(i -> new OrderItem(i.getFruitName(), i.getQuantityInKilos()))
+                .toList();
+
+        Order updatedOrder = new Order(
+                request.getClientName(),
+                request.getDeliveryDate(),
+                items
+        );
+
+        Order savedOrder = orderService.updateOrder(id, updatedOrder);
+        return ResponseEntity.ok(savedOrder);
+    }
 }
