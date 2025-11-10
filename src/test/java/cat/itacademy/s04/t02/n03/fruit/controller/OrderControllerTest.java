@@ -238,17 +238,10 @@ class OrderControllerTest {
     }
     // ---------- Helpers ----------
     private OrderItemRequestDTO buildItem(String fruitName, int quantity) {
-        OrderItemRequestDTO dto = new OrderItemRequestDTO();
-        dto.setFruitName(fruitName);
-        dto.setQuantityInKilos(quantity);
-        return dto;
+        return new OrderItemRequestDTO(fruitName, quantity);
     }
 
     private OrderRequestDTO buildOrder(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
-        OrderRequestDTO dto = new OrderRequestDTO();
-        dto.setClientName(clientName);
-        dto.setDeliveryDate(deliveryDate);
-        dto.setItems(items);
-        return dto;
+        return new OrderRequestDTO(clientName, deliveryDate, items);
     }
 }
