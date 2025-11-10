@@ -1,5 +1,6 @@
 package cat.itacademy.s04.t02.n03.fruit.service;
 
+import cat.itacademy.s04.t02.n03.fruit.exception.OrderNotFoundException;
 import cat.itacademy.s04.t02.n03.fruit.model.Order;
 import cat.itacademy.s04.t02.n03.fruit.model.OrderItem;
 import cat.itacademy.s04.t02.n03.fruit.repository.OrderRepository;
@@ -30,6 +31,6 @@ public class OrderServiceImpl implements OrderService{
     @Override
     public Order getOrderById(String id) {
         return orderRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Order with id " + id + " not found"));
+                .orElseThrow(() -> new OrderNotFoundException(id));
     }
 }
