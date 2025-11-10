@@ -21,14 +21,14 @@ public class Order {
     public Order(String clientName, LocalDate deliveryDate, List<OrderItem> items) {
         this.clientName = clientName;
         this.deliveryDate = deliveryDate;
-        this.items = items;
+        this.items = List.copyOf(items);
     }
 
     public String getId() {
         return id;
     }
 
-    public void setId(String id) {
+    protected void setId(String id) {
         this.id = id;
     }
 
@@ -55,4 +55,11 @@ public class Order {
     public void setItems(List<OrderItem> items) {
         this.items = items;
     }
+
+    public static Order withId(String id, String clientName, LocalDate deliveryDate, List<OrderItem> items) {
+        Order order = new Order(clientName, deliveryDate, items);
+        order.id = id;
+        return order;
+    }
+
 }
