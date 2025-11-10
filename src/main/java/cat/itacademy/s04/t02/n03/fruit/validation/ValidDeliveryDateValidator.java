@@ -9,8 +9,11 @@ public class ValidDeliveryDateValidator implements ConstraintValidator<ValidDeli
 
     @Override
     public boolean isValid(LocalDate value, ConstraintValidatorContext context) {
-        if (value == null) return false;
-        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        if (value == null) {
+            return false;
+        }
+        LocalDate today = LocalDate.now();
+        LocalDate tomorrow = today.plusDays(1);
         return !value.isBefore(tomorrow);
     }
 }
