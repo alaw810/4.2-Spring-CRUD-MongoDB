@@ -41,10 +41,10 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenDataIsValid_ShouldReturnCreatedStatus() throws Exception {
-        OrderRequestDTO request = order(
+        OrderRequestDTO request = buildOrder(
                 "Jane",
                 LocalDate.now().plusDays(2),
-                List.of(item("Banana", 5))
+                List.of(buildItem("Banana", 5))
         );
 
         mockMvc.perform(post("/orders")
@@ -58,10 +58,10 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenInvalidDate_ShouldReturnBadRequest() throws Exception {
-        OrderRequestDTO request = order(
+        OrderRequestDTO request = buildOrder(
                 "Ada",
                 LocalDate.now(),
-                List.of(item("Apple", 4))
+                List.of(buildItem("Apple", 4))
         );
 
         mockMvc.perform(post("/orders")
@@ -72,10 +72,10 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenMissingClientName_ShouldReturnBadRequest() throws Exception {
-        OrderRequestDTO request = order(
+        OrderRequestDTO request = buildOrder(
                 "",
                 LocalDate.now().plusDays(2),
-                List.of(item("Orange", 3))
+                List.of(buildItem("Orange", 3))
         );
 
         mockMvc.perform(post("/orders")
@@ -88,7 +88,7 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenEmptyItems_ShouldReturnBadRequest() throws Exception {
-        OrderRequestDTO request = order(
+        OrderRequestDTO request = buildOrder(
                 "Laura",
                 LocalDate.now().plusDays(2),
                 List.of()
@@ -104,10 +104,10 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenItemHasEmptyFruitName_ShouldReturnBadRequest() throws Exception {
-        OrderRequestDTO request = order(
+        OrderRequestDTO request = buildOrder(
                 "Carlos",
                 LocalDate.now().plusDays(3),
-                List.of(item("", 5))
+                List.of(buildItem("", 5))
         );
 
         mockMvc.perform(post("/orders")
@@ -120,10 +120,10 @@ class OrderControllerTest {
 
     @Test
     void createOrder_WhenItemHasInvalidQuantity_ShouldReturnBadRequest() throws Exception {
-        OrderRequestDTO request = order(
+        OrderRequestDTO request = buildOrder(
                 "Sonia",
                 LocalDate.now().plusDays(3),
-                List.of(item("Pear", 0))
+                List.of(buildItem("Pear", 0))
         );
 
         mockMvc.perform(post("/orders")
@@ -176,8 +176,8 @@ class OrderControllerTest {
                 List.of(new OrderItem("Apple", 3)));
         existingOrder = orderRepository.save(existingOrder);
 
-        OrderItemRequestDTO newItem = item("Banana", 5);
-        OrderRequestDTO updatedOrder = order(
+        OrderItemRequestDTO newItem = buildItem("Banana", 5);
+        OrderRequestDTO updatedOrder = buildOrder(
                 "Laura",
                 LocalDate.now().plusDays(5),
                 List.of(newItem)
@@ -193,15 +193,33 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.items[0].quantityInKilos").value(5));
     }
 
+    @Test
+    void updateOrder_WhenNotFound_ShouldReturn404() throws Exception {
+        String nonExistentId = "507f1f77bcf86cd799439022";
+        OrderItemRequestDTO newItem = buildItem("Watermelon", 2);
+        OrderRequestDTO updateRequest = buildOrder(
+                "John",
+                LocalDate.now().plusDays(3),
+                List.of(newItem)
+        );
+
+        mockMvc.perform(put("/orders/{id}", nonExistentId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updateRequest)))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
+    }
+
     // ---------- Helpers ----------
-    private OrderItemRequestDTO item(String fruitName, int quantity) {
+    private OrderItemRequestDTO buildItem(String fruitName, int quantity) {
         OrderItemRequestDTO dto = new OrderItemRequestDTO();
         dto.setFruitName(fruitName);
         dto.setQuantityInKilos(quantity);
         return dto;
     }
 
-    private OrderRequestDTO order(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
+    private OrderRequestDTO buildOrder(String clientName, LocalDate deliveryDate, List<OrderItemRequestDTO> items) {
         OrderRequestDTO dto = new OrderRequestDTO();
         dto.setClientName(clientName);
         dto.setDeliveryDate(deliveryDate);
