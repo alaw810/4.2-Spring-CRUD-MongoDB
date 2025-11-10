@@ -176,5 +176,14 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
+    @Test
+    void getOrderById_WhenNotFound_ShouldReturn404() throws Exception {
+        String nonExistentId = "507f1f77bcf86cd799439011";
 
+        mockMvc.perform(get("/orders/{id}", nonExistentId)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error").value("Order with id " + nonExistentId + " not found"));
+    }
 }
