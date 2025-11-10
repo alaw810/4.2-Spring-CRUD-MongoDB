@@ -15,7 +15,7 @@ services:
       - fruit_net
 
   mongo-express:
-    image: mongo-express:1.0.2
+    image: mongo-express:latest
     container_name: mongo-express
     restart: unless-stopped
     ports:
@@ -24,6 +24,8 @@ services:
       ME_CONFIG_MONGODB_SERVER: mongodb
       ME_CONFIG_MONGODB_ADMINUSERNAME: root
       ME_CONFIG_MONGODB_ADMINPASSWORD: root
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin
     depends_on:
       - mongodb
     networks:
