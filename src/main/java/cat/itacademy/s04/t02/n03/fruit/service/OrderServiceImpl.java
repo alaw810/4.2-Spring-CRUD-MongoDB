@@ -45,4 +45,12 @@ public class OrderServiceImpl implements OrderService{
 
         return orderRepository.save(existingOrder);
     }
+
+    @Override
+    public void deleteOrder(String id) {
+        Order existingOrder = orderRepository.findById(id)
+                .orElseThrow(() -> new OrderNotFoundException(id));
+
+        orderRepository.delete(existingOrder);
+    }
 }
