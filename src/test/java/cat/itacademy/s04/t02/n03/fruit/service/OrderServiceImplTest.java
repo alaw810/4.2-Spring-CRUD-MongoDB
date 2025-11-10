@@ -8,9 +8,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.internal.matchers.Or;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -59,6 +61,18 @@ public class OrderServiceImplTest {
         assertThat(orders).hasSize(2);
         assertThat(orders.get(0).getClientName()).isEqualTo("Alice");
         verify(orderRepository, times(1)).findAll();
+    }
+
+    @Test
+    void getOrderById_WhenExists_ShouldReturnOrder() {
+        order.setId("ORDER1");
+        when(orderRepository.findById("ORDER1")).thenReturn(Optional.of(order));
+
+        Order foundOrder = orderService.getOrderById("ORDER1");
+
+        assertThat(foundOrder).isNotNull();
+        assertThat(foundOrder.getClientName()).isEqualTo("John Doe");
+        verify(orderRepository, times(1)).findById("ORDER1");
     }
 
 }
